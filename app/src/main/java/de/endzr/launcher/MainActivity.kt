@@ -2,6 +2,7 @@ package de.endzr.launcher
 
 import android.app.Activity
 import android.os.Bundle
+import android.view.WindowInsets
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -28,6 +29,12 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = bg
         window.navigationBarColor = Color.rgb(5, 7, 12)
+        window.decorView.setOnApplyWindowInsetsListener { view, insets ->
+            val top = if (android.os.Build.VERSION.SDK_INT >= 30) insets.getInsets(WindowInsets.Type.statusBars()).top else insets.systemWindowInsetTop
+            val bottom = if (android.os.Build.VERSION.SDK_INT >= 30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else insets.systemWindowInsetBottom
+            view.setPadding(0, top, 0, bottom)
+            insets
+        }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -55,10 +62,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             setPadding(dp(4), dp(9), dp(4), dp(9)); setBackgroundColor(Color.rgb(15, 19, 30))
         }
-        listOf("Start", "Mods", "Modpacks", "Mehr").forEach { label ->
+        listOf("Start", "Mods", "Modpacks", "Dateien", "Controls", "Mehr").forEach { label ->
             nav.addView(TextView(this).apply {
-                text = label; gravity = Gravity.CENTER; textSize = 11f
-                setTextColor(Color.WHITE); setPadding(dp(7), dp(12), dp(7), dp(12))
+                text = label; gravity = Gravity.CENTER; textSize = 10f
+                setTextColor(Color.WHITE); setPadding(dp(3), dp(12), dp(3), dp(12))
                 setOnClickListener { if (label == "Mehr") showMore() else showPage(label) }
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
