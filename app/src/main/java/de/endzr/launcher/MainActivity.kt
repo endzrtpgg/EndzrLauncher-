@@ -97,7 +97,7 @@ class MainActivity : Activity() {
         title(heading)
         content.addView(label(subtitle, 13f, muted))
         val search = EditText(this).apply {
-            hint = "Suchbegriff eingeben …"; textSize = 14f; singleLine = true
+            hint = "Suchbegriff eingeben …"; textSize = 14f; isSingleLine = true
             setTextColor(Color.WHITE); setHintTextColor(muted); setPadding(dp(14), dp(12), dp(14), dp(12))
             background = rounded(panel, 12)
         }
@@ -125,7 +125,7 @@ class MainActivity : Activity() {
         thread {
             try {
                 val q = URLEncoder.encode(query, "UTF-8")
-                val facets = URLEncoder.encode("[[\\"project_type:$type\\"]]", "UTF-8")
+                val facets = URLEncoder.encode("""[["project_type:$type"]]""", "UTF-8")
                 val url = URL("https://api.modrinth.com/v2/search?query=$q&facets=$facets&limit=20")
                 val raw = url.openConnection().apply {
                     connectTimeout = 12000; readTimeout = 12000
