@@ -66,6 +66,7 @@ jobs:
         run: |
           from pathlib import Path
           import re
+          import base64
 
           strings = Path("mojo-upstream/app_mojo/src/main/res/values/strings.xml")
           text = strings.read_text()
@@ -80,6 +81,20 @@ jobs:
                   raise SystemExit(f"Expected branding string missing: {old}")
               text = text.replace(old, new)
           strings.write_text(text)
+
+          # Apply the existing Endzr purple/white character icon to the Mojo app.
+          icon_b64 = Path("app/src/main/logo/endzr_logo.webp.b64")
+          if not icon_b64.is_file():
+              raise SystemExit("Endzr icon asset is missing")
+          icon_bytes = base64.b64decode(icon_b64.read_text().strip(), validate=True)
+          if not icon_bytes:
+              raise SystemExit("Endzr icon asset is empty")
+          res = Path("mojo-upstream/app_mojo/src/main/res")
+          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+              mipmap = res / f"mipmap-{density}"
+              mipmap.mkdir(parents=True, exist_ok=True)
+              for name in ("ic_launcher.webp", "ic_launcher_round.webp", "ic_launcher_foreground.webp"):
+                  (mipmap / name).write_bytes(icon_bytes)
 
           gradle_file = Path("mojo-upstream/app_mojo/build.gradle")
           text = gradle_file.read_text()
