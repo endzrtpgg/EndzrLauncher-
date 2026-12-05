@@ -112,11 +112,13 @@ class MainActivity : Activity() {
         feature("Shader", "Neue Licht- und Grafikeffekte") { showPage("Shader") }
         section("DEIN LAUNCHER")
         val versionCard = card()
-        versionCard.addView(label("SPIELVERSIONEN", 10f, muted))
-        val versionStatus = label("Minecraft-Versionen werden geladen …", 14f, Color.WHITE)
+        versionCard.addView(label("SPIELVERSION AUSWÄHLEN", 10f, muted))
+        val versionStatus = label("Offizielle Versionen werden geladen …", 12f, muted)
         versionCard.addView(versionStatus)
+        val versionSpinner = Spinner(this)
+        versionCard.addView(versionSpinner, LinearLayout.LayoutParams(-1, dp(50)))
         content.addView(versionCard)
-        loadVersionCount(versionStatus)
+        loadVersionList(versionSpinner, versionStatus)
         val play = Button(this).apply {
             text = "MINECRAFT STARTEN"; isAllCaps = false; textSize = 15f
             setTextColor(Color.WHITE); background = rounded(Color.rgb(75, 65, 110), 14)
@@ -468,18 +470,40 @@ class MainActivity : Activity() {
     }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    private fun loadVersionCount(target: TextView) {
+    private fun loadVersionList(spinner: Spinner, target: TextView) {
         thread {
             try {
                 val raw = URL("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")
-                    .openConnection().apply { connectTimeout = 10000; readTimeout = 10000 }
+                    .openConnection().apply { connectTimeout = 12000; readTimeout = 12000 }
                     .getInputStream().bufferedReader().use { it.readText() }
                 val versions = JSONObject(raw).getJSONArray("versions")
-                var releases = 0
-                for (i in 0 until versions.length()) if (versions.getJSONObject(i).optString("type") == "release") releases++
-                runOnUiThread { target.text = "$releases offizielle Release-Versionen verfügbar." }
-            } catch (_: Exception) {
-                runOnUiThread { target.text = "Versionsliste derzeit nicht erreichbar." }
+                val releases = ArrayList<String>()
+                for (i in 0 until versions.length()) {
+                    val item = versions.getJSONObject(i)
+                    if (item.optString("type") == "release") releases.add(item.optString("id"))
+                }
+                runOnUiThread {
+                    if (releases.isEmpty()) {
+                        target.text = "Keine Release-Versionen gefunden."
+                        return@runOnUiThread
+                    }
+                    val prefs = getSharedPreferences("endzr_settings", MODE_PRIVATE)
+                    val saved = prefs.getString("minecraft_version", releases.first()) ?: releases.first()
+                    val selected = if (releases.contains(saved)) saved else releases.first()
+                    val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, releases)
+                    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                    spinner.adapter = adapter
+                    spinner.setSelection(releases.indexOf(selected))
+                    spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                        override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                            prefs.edit().putString("minecraft_version", releases[position]).apply()
+                            target.text = "Ausgewählt: ${releases[position]} • ${releases.size} Release-Versionen"
+                        }
+                        override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { target.text = "Versionsliste konnte nicht geladen werden: ${e.message ?: "Verbindung prüfen"}" }
             }
         }
     }
