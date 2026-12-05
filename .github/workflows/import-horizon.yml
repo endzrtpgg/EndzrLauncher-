@@ -1,0 +1,33 @@
+name: Import Horizon Android
+on:
+  push:
+    branches:
+      - horizon-replacement
+    paths:
+      - .github/workflows/import-horizon.yml
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout destination branch
+        uses: actions/checkout@v4
+        with:
+          ref: horizon-replacement
+          fetch-depth: 0
+      - name: Import upstream Horizon Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch android https://github.com/GoyDevv/Horizon-Android.git /tmp/horizon
+          rsync -a --delete --exclude='.git' /tmp/horizon/ ./
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No upstream changes to import."
+            exit 0
+          fi
+          git commit -m "Replace launcher with upstream Horizon Android"
+          git push origin HEAD:horizon-replacement
