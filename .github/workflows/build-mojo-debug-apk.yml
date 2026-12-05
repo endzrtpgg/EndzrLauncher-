@@ -18,6 +18,49 @@ jobs:
       - name: Clone Mojo launcher source
         run: git clone --recurse-submodules --shallow-submodules --depth 1 --branch v3_openjdk https://github.com/MojoLauncher/MojoLauncher.git mojo-upstream
 
+      - name: Verify Mojo Microsoft login and remove credential logs
+        shell: python
+        run: |
+          from pathlib import Path
+
+          auth = Path("mojo-upstream/app_mojo/src/main/java/git/artdeell/mojo/authenticator/impl/MicrosoftBackgroundLogin.java")
+          common = Path("mojo-upstream/app_mojo/src/main/java/git/artdeell/mojo/authenticator/impl/CommonLoginUtils.java")
+          required = [
+              "app_mojo/src/main/java/git/artdeell/mojo/fragments/MicrosoftLoginFragment.java",
+              "app_mojo/src/main/java/git/artdeell/mojo/fragments/OAuthFragment.java",
+              "app_mojo/src/main/java/com/kdt/mcgui/AccountSpinner.java",
+          ]
+          for item in required:
+              if not Path("mojo-upstream", item).is_file():
+                  raise SystemExit(f"Required Microsoft login component missing: {item}")
+
+          text = auth.read_text()
+          replacements = {
+              'Log.i("MicrosoftLogin", "isRefresh=" + isRefresh + ", authCode= "+code);':
+                  'Log.i("MicrosoftLogin", "Starting Microsoft token exchange; refresh=" + isRefresh);',
+              'Log.i("MicrosoftLogin","Xbl Token = "+jo.getString("Token"));':
+                  'Log.i("MicrosoftLogin", "Xbox Live token received");',
+              'Log.i("MicroAuth", req);':
+                  'Log.i("MicroAuth", "Requesting Xbox security token");',
+              'Log.i("MicrosoftLogin","Xbl Xsts = " + token + "; Uhs = " + uhs);':
+                  'Log.i("MicrosoftLogin", "Xbox security token received");',
+              'Log.i("MicrosoftLogin","MC token: "+jo.getString("access_token"));':
+                  'Log.i("MicrosoftLogin", "Minecraft access token received");',
+              'Log.i("MicrosoftLogin","profile:" + s);':
+                  'Log.i("MicrosoftLogin", "Minecraft profile received");',
+          }
+          for old, new in replacements.items():
+              if old not in text:
+                  raise SystemExit("Expected upstream auth log statement not found; refusing unsafe partial patch")
+              text = text.replace(old, new)
+          auth.write_text(text)
+
+          text = common.read_text()
+          old = 'Log.i("CommonLogin", "Auth fail: "+Tools.read(conn.getErrorStream()));'
+          if old not in text:
+              raise SystemExit("Expected OAuth error log statement not found")
+          common.write_text(text.replace(old, 'Log.i("CommonLogin", "Microsoft token exchange failed; response details withheld");'))
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
