@@ -141,15 +141,15 @@ jobs:
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
 
       - name: Set up Rust for Android
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.95.0
         with:
           targets: aarch64-linux-android
 
       - name: Explicitly install and verify Android Rust target
         run: |
-          rustup target add aarch64-linux-android
-          rustup target list --installed | grep -Fx aarch64-linux-android
-          rustc --print target-libdir --target aarch64-linux-android
+          rustup target add --toolchain 1.95.0 aarch64-linux-android
+          rustup target list --toolchain 1.95.0 --installed | grep -Fx aarch64-linux-android
+          rustup run 1.95.0 rustc --print target-libdir --target aarch64-linux-android
 
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
