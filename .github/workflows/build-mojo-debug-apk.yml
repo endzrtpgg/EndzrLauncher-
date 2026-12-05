@@ -145,6 +145,12 @@ jobs:
         with:
           targets: aarch64-linux-android
 
+      - name: Explicitly install and verify Android Rust target
+        run: |
+          rustup target add aarch64-linux-android
+          rustup target list --installed | grep -Fx aarch64-linux-android
+          rustc --print target-libdir --target aarch64-linux-android
+
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
 
