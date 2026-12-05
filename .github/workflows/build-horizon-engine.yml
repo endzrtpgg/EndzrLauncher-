@@ -55,10 +55,10 @@ jobs:
         env:
           RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
         run: |
-          cargo ndk -t arm64-v8a --platform 28 build --profile quick -p horizon-android
-          test -s target/aarch64-linux-android/quick/libhorizon_android.so
+          cargo ndk -t arm64-v8a --platform 28 build --profile fast -p horizon-android
+          test -s target/aarch64-linux-android/fast/libhorizon_android.so
           mkdir -p ../horizon-engine-artifact
-          cp target/aarch64-linux-android/quick/libhorizon_android.so ../horizon-engine-artifact/
+          cp target/aarch64-linux-android/fast/libhorizon_android.so ../horizon-engine-artifact/
           cp research-lock.json ../horizon-engine-artifact/
           git rev-parse HEAD > ../horizon-engine-artifact/HORIZON_COMMIT.txt
           sha256sum ../horizon-engine-artifact/libhorizon_android.so > ../horizon-engine-artifact/SHA256SUMS
