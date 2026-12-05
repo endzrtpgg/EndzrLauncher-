@@ -69,10 +69,11 @@ class NativeWorldActivity : Activity() {
         setContentView(root)
     }
 
-    private fun moveRow(label: String, action: () -> Unit) {
-        val row = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        row.addView(makeButton(label, action))
-        (findViewById<View>(android.R.id.content) as? LinearLayout)?.addView(row)
+    private fun moveRow(label: String, action: () -> Unit): LinearLayout {
+        return LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            addView(makeButton(label, action))
+        }
     }
 
     private fun makeButton(label: String, action: () -> Unit) = Button(this).apply {
