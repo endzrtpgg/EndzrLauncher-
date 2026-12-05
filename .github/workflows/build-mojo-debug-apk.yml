@@ -48,7 +48,35 @@ jobs:
         run: cargo ndk -t arm64-v8a -o ../mojo-upstream/app_mojo/src/main/jniLibs build --release
 
       - name: Apply Endzr Rust bridge
-        run: git -C mojo-upstream apply ../patches/mojo-rust-jni.patch
+        shell: python
+        run: |
+          from pathlib import Path
+          source = Path("mojo-upstream/app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java")
+          text = source.read_text()
+          anchor = "public class LauncherActivity extends BaseActivity {"
+          if anchor not in text:
+              raise SystemExit("LauncherActivity class declaration not found")
+          bridge = '''public class LauncherActivity extends BaseActivity {
+              static {
+                  System.loadLibrary("endzr_rust");
+              }
+
+              private native String rustStatus();
+          '''
+          if "private native String rustStatus();" not in text:
+              text = text.replace(anchor, bridge, 1)
+          anchor2 = "        super.onCreate(savedInstanceState);"
+          if anchor2 not in text:
+              raise SystemExit("onCreate insertion point not found")
+          log = """        super.onCreate(savedInstanceState);
+                  try {
+                      android.util.Log.i("EndzrRust", rustStatus());
+                  } catch (Throwable error) {
+                      android.util.Log.e("EndzrRust", "Rust bridge could not be loaded", error);
+                  }"""
+          if 'android.util.Log.i("EndzrRust", rustStatus());' not in text:
+              text = text.replace(anchor2, log, 1)
+          source.write_text(text)
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
