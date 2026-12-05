@@ -1,0 +1,4 @@
+[submodule "mojo-upstream"]
+	path = mojo-upstream
+	url = https://github.com/MojoLauncher/MojoLauncher.git
+	branch = v3_openjdk
