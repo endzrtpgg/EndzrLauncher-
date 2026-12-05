@@ -63,3 +63,31 @@ pub extern "system" fn Java_de_endzr_launcher_MainActivity_rustEngineInfo(
         "Endzr Native Voxel Engine | Chunk 16x64x16 | Rust",
     )
 }
+
+#[no_mangle]
+pub extern "system" fn Java_git_artdeell_mojo_EndzrWorldActivity_nativeHeight(
+    _env: JNIEnv,
+    _this: JObject,
+    seed: jni::sys::jlong,
+    x: jint,
+    z: jint,
+) -> jint {
+    terrain_height(seed as u64, x, z) as jint
+}
+
+#[no_mangle]
+pub extern "system" fn Java_git_artdeell_mojo_EndzrWorldActivity_nativeBlock(
+    _env: JNIEnv,
+    _this: JObject,
+    seed: jni::sys::jlong,
+    x: jint,
+    y: jint,
+    z: jint,
+) -> jint {
+    if y < 0 || y >= 64 { return 0; }
+    let h = terrain_height(seed as u64, x, z) as i32;
+    if y > h { if y <= 24 { 4 } else { 0 } }
+    else if y == h { 1 }
+    else if y + 3 >= h { 2 }
+    else { 3 }
+}
