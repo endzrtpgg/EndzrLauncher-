@@ -23,6 +23,7 @@ class MainActivity : Activity() {
     private val muted = Color.rgb(157, 169, 190)
     private val accent = Color.rgb(112, 93, 255)
     private lateinit var content: LinearLayout
+    private var currentPage = "Start"
 
     companion object {
         init { try { System.loadLibrary("endzr_rust") } catch (_: Throwable) {} }
@@ -79,6 +80,7 @@ class MainActivity : Activity() {
     }
 
     private fun showPage(page: String) {
+        currentPage = page
         content.removeAllViews()
         when (page) {
             "Start" -> home()
@@ -90,6 +92,7 @@ class MainActivity : Activity() {
             "Einstellungen" -> settings()
             "Dateien" -> filesPage()
             "Controls" -> controlsPage()
+            "Maus" -> mousePage()
             else -> content.addView(info("Dieser Bereich wird gerade aufgebaut."))
         }
     }
@@ -97,9 +100,10 @@ class MainActivity : Activity() {
     private fun home() {
         title("Dein Minecraft. Dein Endzr.")
         val hero = card()
-        hero.addView(label("DEIN JAVA-ABENTEUER", 10f, Color.rgb(184, 176, 255)))
-        hero.addView(label("Alles an einem Ort.", 25f, Color.WHITE, true))
-        hero.addView(label("Entdecke Mods, Modpacks, Texturepacks und Shader für Minecraft Java.", 13f, muted))
+        hero.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(70, 42, 145), Color.rgb(29, 34, 65))).apply { cornerRadius = dp(22).toFloat() }
+        hero.addView(label("ENDZR  /  JAVA LAUNCHER", 10f, Color.rgb(220, 207, 255)))
+        hero.addView(label("Dein nächstes Abenteuer.", 27f, Color.WHITE, true))
+        hero.addView(label("Mods entdecken. Profile verwalten. Deine Instanz vorbereiten.", 13f, Color.rgb(222, 220, 242)))
         content.addView(hero)
         section("ENTDECKEN")
         feature("Mods", "Erweitere dein Spiel mit Mods") { showPage("Mods") }
@@ -113,7 +117,14 @@ class MainActivity : Activity() {
         versionCard.addView(versionStatus)
         content.addView(versionCard)
         loadVersionCount(versionStatus)
-        content.addView(label("Microsoft-Anmeldung und Minecraft-Spielstart werden als nächste Funktionen ergänzt.", 12f, Color.rgb(235, 196, 103)))
+        val play = Button(this).apply {
+            text = "MINECRAFT STARTEN"; isAllCaps = false; textSize = 15f
+            setTextColor(Color.WHITE); background = rounded(Color.rgb(75, 65, 110), 14)
+            isEnabled = false
+        }
+        content.addView(play, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
+        content.addView(info("Spielstart ist noch gesperrt: Microsoft-Konto, Java-Laufzeit und Minecraft-Client fehlen noch."))
+        feature("Maus & Zeiger", "Größe und Sichtbarkeit einstellen") { showPage("Maus") }
     }
 
     private fun browser(type: String, heading: String, subtitle: String) {
@@ -334,12 +345,52 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun mousePage() {
+        title("Maus & Zeiger")
+        content.addView(info("Stelle die Größe des Endzr-Mauszeigers ein. 0 blendet die Vorschau aus, 100 ist die größte Größe."))
+        val prefs = getSharedPreferences("endzr_settings", MODE_PRIVATE)
+        val current = prefs.getInt("mouse_size", 50)
+        val panelCard = card()
+        panelCard.addView(label("ZEIGERGRÖSSE", 10f, Color.rgb(184, 176, 255)))
+        val value = label("$current / 100", 23f, Color.WHITE, true)
+        panelCard.addView(value)
+        val preview = TextView(this).apply {
+            text = "➤"
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            textSize = current.coerceAtLeast(0) * 0.55f + 8f
+            visibility = if (current == 0) android.view.View.INVISIBLE else android.view.View.VISIBLE
+            background = rounded(Color.rgb(55, 45, 93), 16)
+        }
+        panelCard.addView(preview, LinearLayout.LayoutParams(-1, dp(100)).apply { topMargin = dp(8); bottomMargin = dp(10) })
+        val slider = SeekBar(this).apply {
+            max = 100
+            progress = current
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(166, 139, 255))
+            thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+        }
+        panelCard.addView(slider)
+        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                value.text = "$progress / 100"
+                preview.textSize = progress * 0.55f + 8f
+                preview.visibility = if (progress == 0) android.view.View.INVISIBLE else android.view.View.VISIBLE
+                if (fromUser) prefs.edit().putInt("mouse_size", progress).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+        content.addView(panelCard)
+        content.addView(info("Die Einstellung wird gespeichert. Sie steuert derzeit die Launcher-Vorschau; ein Zeiger im Minecraft-Spiel benötigt noch die Eingabe-Integration."))
+    }
+
     private fun account() {
         title("Konto")
         val c = card()
         c.addView(label("MICROSOFT-KONTO", 10f, Color.rgb(184, 176, 255)))
         c.addView(label("Noch nicht angemeldet", 20f, Color.WHITE, true))
-        c.addView(label("Die sichere Microsoft-Anmeldung ist noch nicht eingebaut. Bitte gib hier keine Zugangsdaten ein.", 13f, muted))
+        c.addView(label("Microsoft-Anmeldung benötigt eine registrierte OAuth-Client-ID für Endzr. Es gibt hier bewusst kein Passwortfeld – melde dich später ausschließlich im offiziellen Microsoft-Fenster an.", 13f, muted))
+        c.addView(label("Status: OAuth noch nicht konfiguriert", 12f, Color.rgb(235, 196, 103)))
         content.addView(c)
     }
 
@@ -352,6 +403,7 @@ class MainActivity : Activity() {
         content.addView(c)
         val rust = try { rustStatus() } catch (_: Throwable) { "nicht verfügbar" }
         content.addView(info("Rust-Kern: $rust"))
+        feature("Maus & Zeiger", "Größe 0–100") { showPage("Maus") }
     }
 
     private fun feature(name: String, description: String, click: () -> Unit) {
