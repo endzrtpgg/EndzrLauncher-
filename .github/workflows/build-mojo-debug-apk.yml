@@ -186,13 +186,13 @@ jobs:
               target_id = ltext.index('android:id="@+id/install_jar_button"')
               target_start = ltext.rfind('<com.kdt.mcgui.LauncherMenuButton', 0, target_id)
               new_button = (
-                  '\\t\\t\\t<com.kdt.mcgui.LauncherMenuButton\\n'
-                  '\\t\\t\\t\\tandroid:id="@+id/rust_edition_button"\\n'
-                  '\\t\\t\\t\\tstyle="@style/LauncherMenuButton.Universal"\\n'
-                  '\\t\\t\\t\\tandroid:layout_width="match_parent"\\n'
-                  '\\t\\t\\t\\tandroid:drawableStart="@drawable/ic_px_volcano"\\n'
-                  '\\t\\t\\t\\tandroid:text="@string/endzr_rust_edition"\\n'
-                  '\\t\\t\\t\\tapp:layout_constraintTop_toBottomOf="@id/custom_control_button" />\\n\\n'
+                  '\t\t\t<com.kdt.mcgui.LauncherMenuButton\n'
+                  '\t\t\t\tandroid:id="@+id/rust_edition_button"\n'
+                  '\t\t\t\tstyle="@style/LauncherMenuButton.Universal"\n'
+                  '\t\t\t\tandroid:layout_width="match_parent"\n'
+                  '\t\t\t\tandroid:drawableStart="@drawable/ic_px_volcano"\n'
+                  '\t\t\t\tandroid:text="@string/endzr_rust_edition"\n'
+                  '\t\t\t\tapp:layout_constraintTop_toBottomOf="@id/custom_control_button" />\n\n'
               )
               ltext = ltext[:target_start] + new_button + ltext[target_start:]
               target_id = ltext.index('android:id="@+id/install_jar_button"')
