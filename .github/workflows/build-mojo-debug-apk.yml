@@ -159,10 +159,10 @@ jobs:
           git -C horizon-upstream checkout 5ad955a955f3c8ab63da3b7e0cbd26924f38e964
           test "$(git -C horizon-upstream rev-parse HEAD)" = "5ad955a955f3c8ab63da3b7e0cbd26924f38e964"
           cd horizon-upstream
-          RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" cargo ndk -t arm64-v8a --platform 28 build --profile quick -p horizon-android --no-default-features --features mods
-          test -s target/aarch64-linux-android/quick/libhorizon_android.so
+          RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" cargo ndk -t arm64-v8a --platform 28 build --profile fast -p horizon-android --no-default-features --features mods
+          test -s target/aarch64-linux-android/fast/libhorizon_android.so
           mkdir -p ../horizon-engine-artifact
-          cp target/aarch64-linux-android/quick/libhorizon_android.so ../horizon-engine-artifact/
+          cp target/aarch64-linux-android/fast/libhorizon_android.so ../horizon-engine-artifact/
           cp research-lock.json ../horizon-engine-artifact/
           git rev-parse HEAD > ../horizon-engine-artifact/HORIZON_COMMIT.txt
           sha256sum ../horizon-engine-artifact/libhorizon_android.so > ../horizon-engine-artifact/SHA256SUMS
