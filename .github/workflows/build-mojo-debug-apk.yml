@@ -68,33 +68,49 @@ jobs:
           import re
           import base64
 
-          strings = Path("mojo-upstream/app_mojo/src/main/res/values/strings.xml")
-          text = strings.read_text()
-          replacements = {
-              '<string name="app_short_name">MJLauncher</string>':
-                  '<string name="app_short_name">Endzr Launcher</string>',
-              '<string name="error_fatal">MJLauncher has unexpectedly crashed</string>':
-                  '<string name="error_fatal">Endzr Launcher has unexpectedly crashed</string>',
-          }
-          for old, new in replacements.items():
-              if old not in text:
-                  raise SystemExit(f"Expected branding string missing: {old}")
-              text = text.replace(old, new)
-          strings.write_text(text)
+          # Replace every user-visible upstream product-name occurrence in app resources.
+          res = Path("mojo-upstream/app_mojo/src/main/res")
+          for resource in res.rglob("*"):
+              if resource.is_file() and resource.suffix in (".xml", ".java", ".kt"):
+                  try:
+                      value = resource.read_text()
+                  except UnicodeDecodeError:
+                      continue
+                  updated = value.replace("MJLauncher", "Endzr Launcher")
+                  if updated != value:
+                      resource.write_text(updated)
 
-          # Apply the existing Endzr purple/white character icon to the Mojo app.
+          strings = res / "values/strings.xml"
+          text = strings.read_text()
+          if '<string name="app_short_name">Endzr Launcher</string>' not in text:
+              raise SystemExit("App label was not changed to Endzr Launcher")
+          if "MJLauncher" in text:
+              raise SystemExit("MJLauncher branding remains in strings.xml")
+
+          # Build a proper adaptive-icon foreground with Android's safe inset.
+          # Keep the supplied character artwork intact and centered.
+          import io
+          from PIL import Image
           icon_b64 = Path("app/src/main/logo/endzr_logo.webp.b64")
           if not icon_b64.is_file():
               raise SystemExit("Endzr icon asset is missing")
           icon_bytes = base64.b64decode(icon_b64.read_text().strip(), validate=True)
-          if not icon_bytes:
-              raise SystemExit("Endzr icon asset is empty")
+          source = Image.open(io.BytesIO(icon_bytes)).convert("RGBA")
+          canvas_size = 512
+          foreground = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+          source.thumbnail((int(canvas_size * 0.68), int(canvas_size * 0.68)), Image.Resampling.LANCZOS)
+          foreground.alpha_composite(source, ((canvas_size - source.width) // 2, (canvas_size - source.height) // 2))
+          regular = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+          icon_regular = Image.open(io.BytesIO(icon_bytes)).convert("RGBA")
+          icon_regular.thumbnail((canvas_size, canvas_size), Image.Resampling.LANCZOS)
+          regular.alpha_composite(icon_regular, ((canvas_size - icon_regular.width) // 2, (canvas_size - icon_regular.height) // 2))
           res = Path("mojo-upstream/app_mojo/src/main/res")
           for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
               mipmap = res / f"mipmap-{density}"
               mipmap.mkdir(parents=True, exist_ok=True)
-              for name in ("ic_launcher.webp", "ic_launcher_round.webp", "ic_launcher_foreground.webp"):
-                  (mipmap / name).write_bytes(icon_bytes)
+              regular.save(mipmap / "ic_launcher.webp", "WEBP", lossless=True)
+              regular.save(mipmap / "ic_launcher_round.webp", "WEBP", lossless=True)
+              foreground.save(mipmap / "ic_launcher_foreground.webp", "WEBP", lossless=True)
 
           gradle_file = Path("mojo-upstream/app_mojo/build.gradle")
           text = gradle_file.read_text()
