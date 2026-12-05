@@ -61,6 +61,34 @@ jobs:
               raise SystemExit("Expected OAuth error log statement not found")
           common.write_text(text.replace(old, 'Log.i("CommonLogin", "Microsoft token exchange failed; response details withheld");'))
 
+      - name: Apply Endzr branding
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+
+          strings = Path("mojo-upstream/app_mojo/src/main/res/values/strings.xml")
+          text = strings.read_text()
+          replacements = {
+              '<string name="app_short_name">MJLauncher</string>':
+                  '<string name="app_short_name">Endzr Launcher</string>',
+              '<string name="error_fatal">MJLauncher has unexpectedly crashed</string>':
+                  '<string name="error_fatal">Endzr Launcher has unexpectedly crashed</string>',
+          }
+          for old, new in replacements.items():
+              if old not in text:
+                  raise SystemExit(f"Expected branding string missing: {old}")
+              text = text.replace(old, new)
+          strings.write_text(text)
+
+          gradle_file = Path("mojo-upstream/app_mojo/build.gradle")
+          text = gradle_file.read_text()
+          old_version = 'return "justicia-${dateToday}-${commitAbbreviation}-${branchName}"'
+          new_version = 'return "Endzr-${dateToday}-${commitAbbreviation}-${branchName}"'
+          if old_version not in text:
+              raise SystemExit("Expected upstream version-name format not found")
+          gradle_file.write_text(text.replace(old_version, new_version))
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
