@@ -291,7 +291,7 @@ jobs:
                   }
               }
           }'''
-                    java_target = Path("mojo-upstream/app_mojo/src/main/java/git/artdeell/mojo/EndzrWorldActivity.java")
+          java_target = Path("mojo-upstream/app_mojo/src/main/java/git/artdeell/mojo/EndzrWorldActivity.java")
           java_target.parent.mkdir(parents=True, exist_ok=True)
           java_target.write_text(java_source)
 
