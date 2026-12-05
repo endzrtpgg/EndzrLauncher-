@@ -29,14 +29,23 @@ class MainActivity : Activity() {
         window.statusBarColor = bg
         window.navigationBarColor = Color.rgb(5, 7, 12)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(18), dp(22), dp(14)) }
-        header.addView(TextView(this).apply {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(14), dp(22), dp(12))
+        }
+        header.addView(ImageView(this).apply {
+            setImageResource(R.drawable.endzr_logo)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }, LinearLayout.LayoutParams(dp(54), dp(54)).apply { rightMargin = dp(13) })
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(TextView(this).apply {
             text = "ENDZR"; textSize = 29f; letterSpacing = .13f
             setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
         })
-        header.addView(TextView(this).apply {
+        brand.addView(TextView(this).apply {
             text = "MINECRAFT JAVA  •  ANDROID"; textSize = 10f; letterSpacing = .12f; setTextColor(muted)
         })
+        header.addView(brand)
         root.addView(header)
         val scroll = ScrollView(this).apply { isFillViewport = true }
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(4), dp(18), dp(22)) }
