@@ -61,6 +61,9 @@ jobs:
               raise SystemExit("Expected OAuth error log statement not found")
           common.write_text(text.replace(old, 'Log.i("CommonLogin", "Microsoft token exchange failed; response details withheld");'))
 
+      - name: Install image tooling
+        run: python -m pip install --user Pillow
+
       - name: Apply Endzr branding
         shell: python
         run: |
