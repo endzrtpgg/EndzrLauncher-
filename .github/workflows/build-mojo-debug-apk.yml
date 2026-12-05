@@ -1,4 +1,5 @@
 name: Endzr Mojo Engine Debug APK
+# Retry after fixing the JNI patch
 
 on:
   workflow_dispatch:
