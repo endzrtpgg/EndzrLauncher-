@@ -1,0 +1,59 @@
+name: Endzr Mojo Engine Debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "mojo-engine-migration" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Endzr and Mojo submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - name: Set up Rust for Android
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build Endzr Rust JNI library
+        working-directory: rust
+        run: cargo ndk -t arm64-v8a -o ../mojo-upstream/app_mojo/src/main/jniLibs build --release
+
+      - name: Apply Endzr Rust bridge
+        run: git -C mojo-upstream apply ../patches/mojo-rust-jni.patch
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.5"
+
+      - name: Build Mojo launcher with Rust
+        run: gradle -p mojo-upstream :app_mojo:assembleFullDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: endzr-mojo-debug-apk
+          path: mojo-upstream/app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
