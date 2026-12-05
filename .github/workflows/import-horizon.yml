@@ -1,0 +1,75 @@
+name: Import Horizon and build Android APK
+on:
+  push:
+    branches:
+      - horizon-replacement
+    paths:
+      - .github/workflows/import-horizon.yml
+      - .github/workflows/build-horizon.yml
+permissions:
+  contents: write
+  actions: write
+jobs:
+  import-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/.local/ci-target
+      HORIZON_TELEMETRY_URL: 'off'
+    steps:
+      - name: Checkout destination branch
+        uses: actions/checkout@v4
+        with:
+          ref: horizon-replacement
+          fetch-depth: 0
+      - name: Import upstream Horizon Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch android https://github.com/GoyDevv/Horizon-Android.git /tmp/horizon
+          rsync -a --delete --exclude='.git' --exclude='.github/workflows/' /tmp/horizon/ ./
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Replace launcher with upstream Horizon Android"
+            git push origin HEAD:horizon-replacement
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14'
+      - name: Install Android SDK and Rust target
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
+          rustup target add aarch64-linux-android
+      - name: Prepare Android engine inputs
+        run: python3 tools/android_prepare.py --java-home "$JAVA_HOME"
+      - name: Build ARM64 Android APK
+        run: |
+          python3 tools/android_build.py --abi arm64-v8a --public --profile fast \
+            --sdk "$ANDROID_HOME" --java-home "${JAVA_HOME_17_X64:-$JAVA_HOME}" --gradle "$(command -v gradle)" \
+            --ndk-version 28.2.13676358 --build-tools-version 35.0.0 \
+            --dev-build "${GITHUB_RUN_NUMBER}.${GITHUB_SHA:0:12}" \
+            --dev-version-code "$((1000 + GITHUB_RUN_NUMBER))"
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          cp .local/android/apk/arm64-v8a/horizon-android-public.apk dist/Horizon-Android-arm64-v8a.apk
+          (cd dist && sha256sum Horizon-Android-arm64-v8a.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon-android-arm64-v8a
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
