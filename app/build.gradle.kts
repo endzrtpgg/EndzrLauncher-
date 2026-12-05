@@ -21,3 +21,19 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
 }
+
+
+// Decode the compressed Endzr artwork into Android resources before preBuild.
+val decodeEndzrLogo by tasks.registering {
+    val encodedLogo = layout.projectDirectory.file("src/main/logo/endzr_logo.webp.b64")
+    val decodedLogo = layout.buildDirectory.file("generated/endzrLogo/res/drawable-nodpi/endzr_logo.webp")
+    inputs.file(encodedLogo)
+    outputs.file(decodedLogo)
+    doLast {
+        val output = decodedLogo.get().asFile
+        output.parentFile.mkdirs()
+        output.writeBytes(java.util.Base64.getDecoder().decode(encodedLogo.asFile.readText().trim()))
+    }
+}
+android.sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/endzrLogo/res"))
+tasks.named("preBuild").configure { dependsOn(decodeEndzrLogo) }
