@@ -15,6 +15,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Clone Mojo launcher source
+        run: git clone --depth 1 --branch v3_openjdk https://github.com/MojoLauncher/MojoLauncher.git mojo-upstream
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
