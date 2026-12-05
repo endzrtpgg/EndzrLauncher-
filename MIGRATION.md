@@ -1,22 +1,28 @@
-# Endzr Mojo engine migration
+# Endzr development branches
 
-This branch keeps the original Endzr project on `main` unchanged while preparing a MojoLauncher-based Android build.
+The `main` branch remains unchanged. This branch currently contains two separate experiments:
 
-## Current integration
+- A MojoLauncher-based Android launcher build, pinned to MojoLauncher commit `4da9ab78d5c6be0cd77f501f37231fb73e4de31a`.
+- An original Rust voxel-engine core in `rust/src/voxel.rs`.
 
-- `mojo-upstream` is pinned to MojoLauncher commit `4da9ab78d5c6be0cd77f501f37231fb73e4de31a` from `v3_openjdk`.
-- The Endzr Rust crate exports a JNI status function for Mojo's `LauncherActivity`.
-- `patches/mojo-rust-jni.patch` connects the Mojo activity to the Rust library.
-- `.github/workflows/build-mojo-debug-apk.yml` builds the ARM64 debug APK and uploads it as `endzr-mojo-debug-apk`.
+## Native Rust engine milestone 1
 
-## Not finished yet
+- Deterministic 16x64x16 chunks
+- Grass, dirt, stone, water and air block types
+- Seeded integer terrain generation
+- Block and surface-height lookup
+- Rust unit tests
+- JNI status/engine-info entry points
 
-- The first CI attempt stopped during Android SDK setup because setup-android v3 requested Google's retired `tools` package. The workflow now uses setup-android v4.
-- The corrected build has not yet been verified.
-- Endzr-specific app label, icon, package ID and UI are not migrated yet.
-- Rust is currently connected through a small JNI bridge; more launcher-side logic still needs to move into Rust.
-- The APK must be installed and tested on the target Android device before calling the migration usable.
+This is not yet a playable game. Rendering, Android game UI, player movement, touch controls, inventory, persistence, audio and multiplayer are still future work. The native Rust engine is separate from the Mojo launcher experiment. Minecraft Java modpacks are not compatible with this engine by default.
 
-## License notes
+## Mojo experiment
 
-MojoLauncher is LGPL-3.0. Keep its license and third-party notices with the source and comply with the applicable source-code and relinking requirements if distributing a combined build.
+- MojoLauncher source is pinned to commit `4da9ab78d5c6be0cd77f501f37231fb73e4de31a`.
+- The Endzr Rust crate exposes JNI methods for the Android activity.
+- The build workflow is `.github/workflows/build-mojo-debug-apk.yml`.
+- The Mojo-based APK is not the native Rust voxel game.
+
+## Licensing
+
+MojoLauncher is LGPL-3.0. Keep its license and third-party notices with its source and comply with applicable source-code and relinking requirements if distributing a combined build.
