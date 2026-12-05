@@ -53,7 +53,19 @@ jobs:
           gradle-version: "8.14.5"
 
       - name: Build Mojo launcher with Rust
-        run: gradle -p mojo-upstream :app_mojo:assembleFullDebug
+        shell: bash
+        run: |
+          echo "Searching Mojo Gradle settings..."
+          find mojo-upstream -maxdepth 5 -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print
+          SETTINGS_FILE="$(find mojo-upstream -maxdepth 5 -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit)"
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "::error::No Gradle settings file found inside mojo-upstream"
+            find mojo-upstream -maxdepth 3 -type f | head -200
+            exit 1
+          fi
+          MOJO_DIR="$(dirname "$SETTINGS_FILE")"
+          echo "Using Mojo Gradle project: $MOJO_DIR"
+          gradle -p "$MOJO_DIR" :app_mojo:assembleFullDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
