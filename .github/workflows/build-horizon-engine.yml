@@ -1,0 +1,72 @@
+name: Endzr Horizon Rust Engine Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "mojo-engine-migration" ]
+    paths:
+      - ".github/workflows/build-horizon-engine.yml"
+      - "docs/RUST_EDITION_VERSION_PLAN.md"
+
+permissions:
+  contents: read
+
+jobs:
+  build-horizon-arm64:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Endzr integration branch
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned Horizon Android engine
+        run: |
+          git clone https://github.com/GoyDevv/Horizon-Android.git horizon-upstream
+          git -C horizon-upstream checkout 5ad955a955f3c8ab63da3b7e0cbd26924f38e964
+          test "$(git -C horizon-upstream rev-parse HEAD)" = "5ad955a955f3c8ab63da3b7e0cbd26924f38e964"
+          echo "HORIZON_COMMIT=$(git -C horizon-upstream rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - name: Install pinned Android toolchain
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Set up Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build Horizon native Android engine
+        working-directory: horizon-upstream
+        env:
+          RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
+        run: |
+          cargo ndk -t arm64-v8a --platform 28 build --profile quick -p horizon-android
+          test -s target/aarch64-linux-android/quick/libhorizon_android.so
+          mkdir -p ../horizon-engine-artifact
+          cp target/aarch64-linux-android/quick/libhorizon_android.so ../horizon-engine-artifact/
+          cp research-lock.json ../horizon-engine-artifact/
+          git rev-parse HEAD > ../horizon-engine-artifact/HORIZON_COMMIT.txt
+          sha256sum ../horizon-engine-artifact/libhorizon_android.so > ../horizon-engine-artifact/SHA256SUMS
+
+      - name: Upload compiled Horizon engine (integration checkpoint)
+        uses: actions/upload-artifact@v4
+        with:
+          name: endzr-horizon-arm64-engine
+          path: horizon-engine-artifact/
+          if-no-files-found: error
+          retention-days: 14
