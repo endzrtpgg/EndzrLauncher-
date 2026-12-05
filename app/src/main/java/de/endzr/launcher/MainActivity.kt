@@ -385,13 +385,36 @@ class MainActivity : Activity() {
     }
 
     private fun account() {
-        title("Konto")
+        title("Microsoft-Konto")
         val c = card()
-        c.addView(label("MICROSOFT-KONTO", 10f, Color.rgb(184, 176, 255)))
-        c.addView(label("Noch nicht angemeldet", 20f, Color.WHITE, true))
-        c.addView(label("Microsoft-Anmeldung benötigt eine registrierte OAuth-Client-ID für Endzr. Es gibt hier bewusst kein Passwortfeld – melde dich später ausschließlich im offiziellen Microsoft-Fenster an.", 13f, muted))
-        c.addView(label("Status: OAuth noch nicht konfiguriert", 12f, Color.rgb(235, 196, 103)))
+        c.addView(label("MICROSOFT-AUTHENTIFIZIERUNG", 10f, Color.rgb(184, 176, 255)))
+        c.addView(label("Noch nicht verbunden", 20f, Color.WHITE, true))
+        c.addView(label("Dein Microsoft-Konto wird hier später über das offizielle Microsoft-Anmeldefenster verbunden. Endzr fragt niemals nach deinem Microsoft-Passwort.", 13f, muted))
+        c.addView(label("STATUS: CLIENT-ID FEHLT", 12f, Color.rgb(235, 196, 103)))
         content.addView(c)
+
+        val flow = card()
+        flow.addView(label("SO FUNKTIONIERT DIE ANMELDUNG", 10f, Color.rgb(184, 176, 255)))
+        flow.addView(label("1. Microsoft-Anmeldung im Browser öffnen", 14f, Color.WHITE, true))
+        flow.addView(label("2. Sicher zur Endzr-App zurückkehren", 12f, muted))
+        flow.addView(label("3. Microsoft-, Xbox- und Minecraft-Token austauschen", 12f, muted))
+        flow.addView(label("4. Sitzung verschlüsselt speichern und später erneuern", 12f, muted))
+        content.addView(flow)
+
+        val note = card()
+        note.addView(label("WARUM IST DER BUTTON NOCH NICHT AKTIV?", 10f, Color.rgb(184, 176, 255)))
+        note.addView(label("Mojo nutzt eine eigene öffentliche OAuth-Client-ID. Diese einfach für Endzr zu übernehmen wäre nicht verlässlich. Endzr braucht eine eigene, dafür zugelassene Client-ID und eine passende Rückleitungsadresse. Erst dann kann die Anmeldung sicher aktiviert werden.", 13f, muted))
+        val source = TextView(this).apply {
+            text = "Mojo-Anmeldecode ansehen"
+            textSize = 13f
+            setTextColor(Color.rgb(184, 176, 255))
+            setPadding(0, dp(10), 0, dp(2))
+            setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/MojoLauncher/MojoLauncher/tree/v3_openjdk/app_mojo/src/main/java/git/artdeell/mojo")))
+            }
+        }
+        note.addView(source)
+        content.addView(note)
     }
 
     private fun settings() {
