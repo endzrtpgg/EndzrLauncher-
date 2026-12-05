@@ -149,6 +149,66 @@ jobs:
               text = text.replace(anchor2, log, 1)
           source.write_text(text)
 
+          # Copy the Rust Edition screen into the actual Mojo app module.
+          import shutil
+          java_target = Path("mojo-upstream/app_mojo/src/main/java/git/artdeell/mojo/EndzrWorldActivity.java")
+          java_target.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile("mojo-overlay/EndzrWorldActivity.java", java_target)
+
+          manifest = Path("mojo-upstream/app_mojo/src/main/AndroidManifest.xml")
+          mtext = manifest.read_text()
+          activity_decl = '        <activity android:name=".EndzrWorldActivity" android:exported="false" />\\n'
+          if 'android:name=".EndzrWorldActivity"' not in mtext:
+              anchor = '        <activity\\n            android:name=".LauncherActivity"'
+              if anchor not in mtext:
+                  raise SystemExit("Mojo LauncherActivity manifest entry not found")
+              mtext = mtext.replace(anchor, activity_decl + anchor, 1)
+              manifest.write_text(mtext)
+
+          fragment = Path("mojo-upstream/app_mojo/src/main/java/git/artdeell/mojo/fragments/MainMenuFragment.java")
+          ftext = fragment.read_text()
+          if "import git.artdeell.mojo.EndzrWorldActivity;" not in ftext:
+              ftext = ftext.replace("import git.artdeell.mojo.CustomControlsActivity;", "import git.artdeell.mojo.CustomControlsActivity;\\nimport git.artdeell.mojo.EndzrWorldActivity;")
+          if "R.id.rust_edition_button" not in ftext:
+              ftext = ftext.replace(
+                  '        Button mCustomControlButton = view.findViewById(R.id.custom_control_button);',
+                  '        Button mCustomControlButton = view.findViewById(R.id.custom_control_button);\\n        Button mRustEditionButton = view.findViewById(R.id.rust_edition_button);'
+              )
+              ftext = ftext.replace(
+                  '        mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));',
+                  '        mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));\\n        mRustEditionButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), EndzrWorldActivity.class)));'
+              )
+          fragment.write_text(ftext)
+
+          layout = Path("mojo-upstream/app_mojo/src/main/res/layout/fragment_launcher.xml")
+          ltext = layout.read_text()
+          if 'android:id="@+id/rust_edition_button"' not in ltext:
+              anchor = '''            <com.kdt.mcgui.LauncherMenuButton
+                android:id="@+id/install_jar_button"'''
+              new_button = '''            <com.kdt.mcgui.LauncherMenuButton
+                android:id="@+id/rust_edition_button"
+                style="@style/LauncherMenuButton.Universal"
+                android:layout_width="match_parent"
+                android:drawableStart="@drawable/ic_px_volcano"
+                android:text="@string/endzr_rust_edition"
+                app:layout_constraintTop_toBottomOf="@id/custom_control_button" />
+
+            <com.kdt.mcgui.LauncherMenuButton
+                android:id="@+id/install_jar_button"'''
+              if anchor not in ltext:
+                  raise SystemExit("Mojo launcher menu insertion point not found")
+              ltext = ltext.replace(anchor, new_button, 1)
+              ltext = ltext.replace('app:layout_constraintTop_toBottomOf="@id/custom_control_button" />\\n\\n\\t\\t\\t<com.kdt.mcgui.LauncherMenuButton\\n\\t\\t\\t\\tandroid:id="@+id/install_jar_button"', 'app:layout_constraintTop_toBottomOf="@id/rust_edition_button" />\\n\\n\\t\\t\\t<com.kdt.mcgui.LauncherMenuButton\\n\\t\\t\\t\\tandroid:id="@+id/install_jar_button"', 1)
+              # The XML uses tabs in this section; replace the exact install constraint independently.
+              ltext = ltext.replace('android:id="@+id/install_jar_button"\\n\\t\\t\\t\\tstyle="@style/LauncherMenuButton.Universal"\\n\\t\\t\\t\\tandroid:layout_width="match_parent"\\n\\t\\t\\t\\tandroid:drawableStart="@drawable/ic_px_java_run"\\n\\t\\t\\t\\tandroid:text="@string/main_install_jar_file"\\n\\t\\t\\t\\tapp:layout_constraintTop_toBottomOf="@id/custom_control_button"', 'android:id="@+id/install_jar_button"\\n\\t\\t\\t\\tstyle="@style/LauncherMenuButton.Universal"\\n\\t\\t\\t\\tandroid:layout_width="match_parent"\\n\\t\\t\\t\\tandroid:drawableStart="@drawable/ic_px_java_run"\\n\\t\\t\\t\\tandroid:text="@string/main_install_jar_file"\\n\\t\\t\\t\\tapp:layout_constraintTop_toBottomOf="@id/rust_edition_button"', 1)
+              layout.write_text(ltext)
+
+          strings = Path("mojo-upstream/app_mojo/src/main/res/values/strings.xml")
+          stext = strings.read_text()
+          if 'name="endzr_rust_edition"' not in stext:
+              stext = stext.replace('<string name="app_short_name">Endzr Launcher</string>', '<string name="app_short_name">Endzr Launcher</string>\\n    <string name="endzr_rust_edition">Rust Edition</string>', 1)
+              strings.write_text(stext)
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
