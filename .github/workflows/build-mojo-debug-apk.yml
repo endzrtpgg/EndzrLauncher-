@@ -56,8 +56,8 @@ jobs:
         shell: bash
         run: |
           echo "Searching Mojo Gradle settings..."
-          find mojo-upstream -maxdepth 5 -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print
-          SETTINGS_FILE="$(find mojo-upstream -maxdepth 5 -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit)"
+          find mojo-upstream -maxdepth 5 -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print
+          SETTINGS_FILE="$(find mojo-upstream -maxdepth 5 -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)"
           if [ -z "$SETTINGS_FILE" ]; then
             echo "::error::No Gradle settings file found inside mojo-upstream"
             find mojo-upstream -maxdepth 3 -type f | head -200
