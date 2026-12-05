@@ -2,6 +2,10 @@ package de.endzr.launcher
 
 import android.app.Activity
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import java.io.File
+import java.io.FileOutputStream
 import android.view.WindowInsets
 import android.graphics.Color
 import android.graphics.Typeface
@@ -84,6 +88,8 @@ class MainActivity : Activity() {
             "Shader" -> browser("shader", "Shader", "Shader-Pakete entdecken")
             "Konto" -> account()
             "Einstellungen" -> settings()
+            "Dateien" -> filesPage()
+            "Controls" -> controlsPage()
             else -> content.addView(info("Dieser Bereich wird gerade aufgebaut."))
         }
     }
@@ -158,6 +164,14 @@ class MainActivity : Activity() {
                         c.addView(label(item.optString("title", "Unbenanntes Projekt"), 16f, Color.WHITE, true))
                         c.addView(label(item.optString("description", ""), 12f, muted))
                         c.addView(label("Modrinth • " + item.optInt("downloads") + " Downloads", 10f, Color.rgb(184, 176, 255)))
+                        val get = Button(this).apply {
+                            text = if (type == "modpack") "Modpack herunterladen" else "Herunterladen"
+                            isAllCaps = false
+                            setTextColor(Color.WHITE)
+                            background = rounded(accent, 10)
+                            setOnClickListener { downloadLatest(type, item.optString("project_id"), item.optString("title", "download"), target) }
+                        }
+                        c.addView(get, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) })
                         target.addView(c)
                     }
                 }
@@ -177,6 +191,147 @@ class MainActivity : Activity() {
         feature("Shader", "Shader-Pakete suchen") { showPage("Shader") }
         feature("Konto", "Kontostatus und Anmeldung") { showPage("Konto") }
         feature("Einstellungen", "Launcher-Informationen") { showPage("Einstellungen") }
+        feature("Dateien", "Instanzen, Mods, Shader und Texturepacks") { showPage("Dateien") }
+        feature("Mojo Controls", "Dein Mojo-JSON-Profil importieren") { showPage("Controls") }
+    }
+
+
+    private fun instanceRoot(): File {
+        val root = File(getExternalFilesDir(null), "Endzr/instances/default")
+        listOf("mods", "resourcepacks", "shaderpacks", "config", "saves").forEach { File(root, it).mkdirs() }
+        return root
+    }
+
+    private fun downloadLatest(type: String, projectId: String, projectName: String, target: LinearLayout) {
+        if (projectId.isBlank()) return
+        val status = info("Lade Version für " + projectName + " …")
+        target.addView(status)
+        thread {
+            try {
+                val versionsUrl = URL("https://api.modrinth.com/v2/project/" + projectId + "/version")
+                val raw = versionsUrl.openConnection().apply {
+                    connectTimeout = 15000; readTimeout = 20000
+                    setRequestProperty("User-Agent", "EndzrLauncher/0.3.0")
+                }.getInputStream().bufferedReader().use { it.readText() }
+                val versions = org.json.JSONArray(raw)
+                if (versions.length() == 0) throw Exception("Keine veröffentlichte Version gefunden")
+                val version = versions.getJSONObject(0)
+                val files = version.getJSONArray("files")
+                var chosen: JSONObject? = null
+                for (i in 0 until files.length()) {
+                    val f = files.getJSONObject(i)
+                    if (f.optBoolean("primary")) { chosen = f; break }
+                }
+                if (chosen == null && files.length() > 0) chosen = files.getJSONObject(0)
+                val file = chosen ?: throw Exception("Keine Download-Datei vorhanden")
+                val fileUrl = file.getString("url")
+                val filename = file.optString("filename", projectId + ".jar")
+                val root = instanceRoot()
+                val folder = when (type) {
+                    "mod" -> File(root, "mods")
+                    "resourcepack" -> File(root, "resourcepacks")
+                    "shader" -> File(root, "shaderpacks")
+                    "modpack" -> File(File(getExternalFilesDir(null), "Endzr/downloads"), "modpacks")
+                    else -> File(root, "mods")
+                }
+                folder.mkdirs()
+                val output = File(folder, filename)
+                URL(fileUrl).openConnection().apply {
+                    connectTimeout = 15000; readTimeout = 60000
+                    setRequestProperty("User-Agent", "EndzrLauncher/0.3.0")
+                }.getInputStream().use { input ->
+                    FileOutputStream(output).use { out -> input.copyTo(out) }
+                }
+                runOnUiThread {
+                    status.text = "Gespeichert: " + output.name + "\n" + output.absolutePath
+                    Toast.makeText(this, "Download abgeschlossen", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "Download fehlgeschlagen: " + (e.message ?: "Verbindung prüfen") }
+            }
+        }
+    }
+
+    private fun filesPage() {
+        title("Dateien & Instanzen")
+        val root = instanceRoot()
+        val endzr = File(getExternalFilesDir(null), "Endzr")
+        content.addView(info("Endzr speichert Dateien in seinem eigenen, von Android verwalteten Bereich."))
+        content.addView(label(endzr.absolutePath, 10f, muted))
+        feature("Instanz: default", "Minecraft-Dateien und Einstellungen") { showFolder(root) }
+        listOf("mods", "resourcepacks", "shaderpacks", "config", "saves").forEach { name ->
+            feature(name, (File(root, name).listFiles()?.size ?: 0).toString() + " Dateien") { showFolder(File(root, name)) }
+        }
+        feature("Heruntergeladene Modpacks", "MRPACK-Dateien ansehen") {
+            showFolder(File(File(getExternalFilesDir(null), "Endzr/downloads"), "modpacks"))
+        }
+        feature("Mojo-Controls", "JSON-Datei importieren") { showPage("Controls") }
+    }
+
+    private fun showFolder(folder: File) {
+        content.removeAllViews()
+        title(folder.name)
+        content.addView(label(folder.absolutePath, 10f, muted))
+        val entries = folder.listFiles()?.sortedBy { it.name } ?: emptyList()
+        if (entries.isEmpty()) content.addView(info("Dieser Ordner ist leer."))
+        entries.forEach { entry ->
+            feature((if (entry.isDirectory) "📁 " else "📄 ") + entry.name, if (entry.isDirectory) "Ordner öffnen" else entry.length().toString() + " Bytes") {
+                if (entry.isDirectory) showFolder(entry)
+                else Toast.makeText(this, entry.absolutePath, Toast.LENGTH_LONG).show()
+            }
+        }
+        feature("Zurück zu Dateien", "Ordnerübersicht") { showPage("Dateien") }
+    }
+
+    private fun controlsPage() {
+        title("Mojo Controls")
+        content.addView(info("Importiere dein Mojo-JSON-Profil. Endzr erkennt mControlDataList und mJoystickDataList und bewahrt die Datei auf."))
+        val importButton = Button(this).apply {
+            text = "Mojo-Profil importieren"; isAllCaps = false
+            setTextColor(Color.WHITE); background = rounded(accent, 12)
+            setOnClickListener {
+                val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE); type = "application/json"
+                }
+                startActivityForResult(pick, 4102)
+            }
+        }
+        content.addView(importButton, LinearLayout.LayoutParams(-1, dp(48)))
+        val saved = File(filesDir, "controls/active-mojo.json")
+        if (saved.exists()) {
+            try {
+                val json = JSONObject(saved.readText())
+                val count = json.optJSONArray("mControlDataList")?.length() ?: 0
+                val sticks = json.optJSONArray("mJoystickDataList")?.length() ?: 0
+                val box = card()
+                box.addView(label("AKTIVES PROFIL", 10f, Color.rgb(184, 176, 255)))
+                box.addView(label("Mojo • Version " + json.optInt("version"), 18f, Color.WHITE, true))
+                box.addView(label(count.toString() + " Controls • " + sticks.toString() + " Joysticks", 13f, muted))
+                content.addView(box)
+            } catch (_: Exception) { content.addView(info("Profil konnte nicht gelesen werden.")) }
+        } else content.addView(info("Noch kein Mojo-Profil importiert."))
+        content.addView(info("Die Datei wird importiert und erkannt. Das Live-Overlay und die Weitergabe von Touch-Eingaben an Minecraft fehlen noch."))
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 4102 && resultCode == RESULT_OK) {
+            val uri: Uri = data?.data ?: return
+            try {
+                val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
+                val json = JSONObject(raw)
+                if (!json.has("mControlDataList")) {
+                    Toast.makeText(this, "Keine erkannte Mojo-JSON-Datei.", Toast.LENGTH_LONG).show()
+                    return
+                }
+                val dir = File(filesDir, "controls").apply { mkdirs() }
+                File(dir, "active-mojo.json").writeText(raw)
+                Toast.makeText(this, "Mojo-Profil importiert", Toast.LENGTH_SHORT).show()
+                showPage("Controls")
+            } catch (e: Exception) {
+                Toast.makeText(this, "Import fehlgeschlagen: " + (e.message ?: "Datei prüfen"), Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun account() {
