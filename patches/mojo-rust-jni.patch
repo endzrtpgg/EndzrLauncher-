@@ -1,8 +1,7 @@
 diff --git a/app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java b/app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java
 --- a/app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java
 +++ b/app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java
-@@ -50,6 +50,11 @@ import git.artdeell.mojo.utils.NotificationUtils;
- 
+@@ -51,1 +51,7 @@
  public class LauncherActivity extends BaseActivity {
 +    static {
 +        System.loadLibrary("endzr_rust");
@@ -10,8 +9,7 @@ diff --git a/app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java b/ap
 +
 +    private native String rustStatus();
 +
-     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
-@@ -115,6 +120,10 @@ public class LauncherActivity extends BaseActivity {
+@@ -159,2 +165,7 @@
      protected void onCreate(Bundle savedInstanceState) {
          super.onCreate(savedInstanceState);
 +        try {
@@ -19,4 +17,3 @@ diff --git a/app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java b/ap
 +        } catch (Throwable error) {
 +            android.util.Log.e("EndzrRust", "Rust bridge could not be loaded", error);
 +        }
-         setContentView(R.layout.activity_mojo_ui);
