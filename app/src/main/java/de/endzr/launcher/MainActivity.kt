@@ -84,6 +84,7 @@ class MainActivity : Activity() {
             "Shader" -> browser("shader", "Shader", "Shader-Pakete entdecken")
             "Konto" -> account()
             "Einstellungen" -> settings()
+            else -> content.addView(info("Dieser Bereich wird gerade aufgebaut."))
         }
     }
 
