@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -32,7 +34,7 @@ val decodeEndzrLogo by tasks.registering {
     doLast {
         val output = decodedLogo.get().asFile
         output.parentFile.mkdirs()
-        output.writeBytes(java.util.Base64.getDecoder().decode(encodedLogo.asFile.readText().trim()))
+        output.writeBytes(Base64.getDecoder().decode(encodedLogo.asFile.readText().trim()))
     }
 }
 android.sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/endzrLogo/res"))
