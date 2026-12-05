@@ -126,6 +126,7 @@ class MainActivity : Activity() {
         }
         content.addView(play, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
         content.addView(info("Spielstart ist noch gesperrt: Microsoft-Konto, Java-Laufzeit und Minecraft-Client fehlen noch."))
+        feature("Endzr Rust-Welt spielen", "Eigene Voxel-Welt direkt auf Android erkunden") { startActivity(Intent(this, NativeWorldActivity::class.java)) }
         feature("Maus & Zeiger", "Größe und Sichtbarkeit einstellen") { showPage("Maus") }
     }
 
