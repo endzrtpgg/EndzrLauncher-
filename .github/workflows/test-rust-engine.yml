@@ -1,0 +1,27 @@
+name: Test Endzr Rust Engine
+
+on:
+  push:
+    branches:
+      - mojo-engine-migration
+    paths:
+      - "rust/**"
+      - ".github/workflows/test-rust-engine.yml"
+  pull_request:
+    paths:
+      - "rust/**"
+      - ".github/workflows/test-rust-engine.yml"
+  workflow_dispatch:
+
+jobs:
+  rust-engine-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run voxel engine unit tests
+        run: cargo test --manifest-path rust/Cargo.toml
+      - name: Build native library
+        run: cargo build --manifest-path rust/Cargo.toml --release
